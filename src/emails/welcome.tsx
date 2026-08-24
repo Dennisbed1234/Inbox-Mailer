@@ -11,34 +11,77 @@ import {
   Text,
 } from "@react-email/components";
 import * as React from "react";
+import {
+  BrandHeader,
+  BrandFooter,
+  brand,
+  emailStyles,
+} from "./components/brand";
 
-interface WelcomeEmailProps {
+export interface WelcomeEmailProps {
   name?: string;
   actionUrl?: string;
+  actionLabel?: string;
+  brandName?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  footerText?: string;
+  supportUrl?: string;
+  previewText?: string;
 }
 
 export function WelcomeEmail({
   name = "there",
-  actionUrl = "https://example.com",
+  actionUrl = brand.url,
+  actionLabel = "Get started",
+  brandName = brand.name,
+  logoUrl,
+  primaryColor = brand.primary,
+  footerText,
+  supportUrl,
+  previewText,
 }: WelcomeEmailProps) {
+  const preview = previewText || `Welcome to ${brandName}`;
+
   return (
     <Html>
       <Head />
-      <Preview>Welcome to InboxMailer</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={h1}>Welcome{name ? `, ${name}` : ""}!</Heading>
-          <Text style={text}>
-            Thanks for joining. Your account is ready and you can start sending
-            reliable emails that land in the inbox.
-          </Text>
-          <Section style={buttonContainer}>
-            <Button style={button} href={actionUrl}>
-              Get started
-            </Button>
+      <Preview>{preview}</Preview>
+      <Body style={emailStyles.main}>
+        <Container style={emailStyles.container}>
+          <Section style={emailStyles.card}>
+            <BrandHeader
+              brandName={brandName}
+              logoUrl={logoUrl}
+              primaryColor={primaryColor}
+            />
+
+            <Heading style={emailStyles.h1}>
+              Welcome{name ? `, ${name}` : ""}!
+            </Heading>
+
+            <Text style={emailStyles.text}>
+              Thanks for joining {brandName}. Your account is ready — you can
+              now send reliable emails that land in the inbox.
+            </Text>
+
+            <Section style={{ textAlign: "center", margin: "28px 0 8px" }}>
+              <Button
+                style={{ ...emailStyles.button, backgroundColor: primaryColor }}
+                href={actionUrl}
+              >
+                {actionLabel}
+              </Button>
+            </Section>
+
+            <Hr style={emailStyles.hr} />
+
+            <BrandFooter
+              brandName={brandName}
+              footerText={footerText}
+              supportUrl={supportUrl}
+            />
           </Section>
-          <Hr style={hr} />
-          <Text style={footer}>InboxMailer · Reliable delivery</Text>
         </Container>
       </Body>
     </Html>
@@ -46,57 +89,3 @@ export function WelcomeEmail({
 }
 
 export default WelcomeEmail;
-
-const main = {
-  backgroundColor: "#0b0b10",
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif',
-};
-
-const container = {
-  margin: "0 auto",
-  padding: "32px 24px",
-  maxWidth: "560px",
-};
-
-const h1 = {
-  color: "#ffffff",
-  fontSize: "24px",
-  fontWeight: "700",
-  margin: "0 0 16px",
-};
-
-const text = {
-  color: "#cbd5e1",
-  fontSize: "15px",
-  lineHeight: "1.6",
-  margin: "0 0 24px",
-};
-
-const buttonContainer = {
-  textAlign: "center" as const,
-  margin: "24px 0",
-};
-
-const button = {
-  backgroundColor: "#7c3aed",
-  borderRadius: "999px",
-  color: "#ffffff",
-  fontSize: "14px",
-  fontWeight: "600",
-  textDecoration: "none",
-  textAlign: "center" as const,
-  display: "inline-block",
-  padding: "12px 24px",
-};
-
-const hr = {
-  borderColor: "#27272a",
-  margin: "32px 0 16px",
-};
-
-const footer = {
-  color: "#71717a",
-  fontSize: "12px",
-  margin: "0",
-};
