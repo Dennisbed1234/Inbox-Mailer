@@ -7,7 +7,7 @@ import { OtpEmail } from "@/emails/otp";
 
 const attachmentSchema = z.object({
   filename: z.string().min(1),
-  content: z.string().min(1), // base64
+  content: z.string().min(1),
   contentType: z.string().optional(),
 });
 
@@ -16,8 +16,6 @@ const schema = z.object({
   subject: z.string().min(1, "Subject is required").max(200),
   html: z.string().optional(),
   template: z.enum(["welcome", "notification", "otp"]).optional(),
-
-  // Template content
   name: z.string().optional(),
   actionUrl: z.string().url().optional(),
   actionLabel: z.string().optional(),
@@ -26,18 +24,13 @@ const schema = z.object({
   meta: z.string().optional(),
   code: z.string().optional(),
   expiresInMinutes: z.number().optional(),
-
-  // Branding / customization
   brandName: z.string().optional(),
   logoUrl: z.string().url().optional(),
   primaryColor: z.string().optional(),
   footerText: z.string().optional(),
   supportUrl: z.string().url().optional(),
   previewText: z.string().optional(),
-
-  // Attachments (base64)
   attachments: z.array(attachmentSchema).max(5).optional(),
-
   password: z.string().optional(),
 });
 
@@ -70,13 +63,14 @@ export async function POST(req: NextRequest) {
     const attachments = data.attachments?.map((a) => ({
       filename: a.filename,
       content: a.content,
-      contentType: a.contentType,
+      content_type: a.contentType,
     }));
 
-    let emailPayload: Parameters<typeof resend.emails.send>[0];
+    let result: { id?: string } | null = null;
+    let error: { message: string } | null = null;
 
     if (data.template === "welcome") {
-      emailPayload = {
+      const res = await resend.emails.send({
         from: FROM,
         to: data.to,
         subject: data.subject || `Welcome to ${data.brandName || "InboxMailer"}`,
@@ -87,7 +81,9 @@ export async function POST(req: NextRequest) {
           ...brandProps,
         }),
         attachments,
-      };
+      });
+      result = res.data;
+      error = res.error;
     } else if (data.template === "notification") {
       if (!data.title || !data.message) {
         return NextResponse.json(
@@ -95,7 +91,7 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      emailPayload = {
+      const res = await resend.emails.send({
         from: FROM,
         to: data.to,
         subject: data.subject || data.title,
@@ -106,7 +102,9 @@ export async function POST(req: NextRequest) {
           ...brandProps,
         }),
         attachments,
-      };
+      });
+      result = res.data;
+      error = res.error;
     } else if (data.template === "otp") {
       if (!data.code) {
         return NextResponse.json(
@@ -114,7 +112,7 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      emailPayload = {
+      const res = await resend.emails.send({
         from: FROM,
         to: data.to,
         subject: data.subject || `Your code: ${data.code}`,
@@ -124,7 +122,9 @@ export async function POST(req: NextRequest) {
           ...brandProps,
         }),
         attachments,
-      };
+      });
+      result = res.data;
+      error = res.error;
     } else {
       if (!data.html) {
         return NextResponse.json(
@@ -132,16 +132,16 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      emailPayload = {
+      const res = await resend.emails.send({
         from: FROM,
         to: data.to,
         subject: data.subject,
         html: data.html,
         attachments,
-      };
+      });
+      result = res.data;
+      error = res.error;
     }
-
-    const { data: result, error } = await resend.emails.send(emailPayload);
 
     if (error) {
       console.error("Resend error:", error);
@@ -151,10 +151,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: result?.id, success: true });
   } catch (err) {
     if (err instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: err.errors.map((e) => e.message).join(", ") },
-        { status: 400 }
-      );
+      const messages = err.issues?.map((e) => e.message) ?? ["Invalid input"];
+      return NextResponse.json({ error: messages.join(", ") }, { status: 400 });
     }
     console.error(err);
     return NextResponse.json({ error: "Failed to send email" }, { status: 500 });
