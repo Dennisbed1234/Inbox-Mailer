@@ -10,6 +10,7 @@ Built with **Next.js 15** + **TypeScript** + **Tailwind CSS** + **Resend** + **R
 - **React Email templates** (Welcome, Notification, OTP) + raw HTML mode
 - **Fully brandable** — brand name, logo, primary color, footer, support link
 - **Attachments** (up to 5 files, base64)
+- **Sent email log** powered by Resend (status, recipients, timestamps)
 - Server-side sending via Resend (API key never exposed)
 - High deliverability when domain is properly authenticated (SPF + DKIM + DMARC)
 - Optional simple password protection
@@ -59,6 +60,17 @@ Open [http://localhost:3000](http://localhost:3000)
 npm run email
 ```
 
+## Sent email log
+
+Switch to the **Sent log** tab in the UI to see recent emails from your Resend account:
+
+- Subject, recipients, timestamp
+- Delivery status (`delivered`, `opened`, `bounced`, etc.)
+- Email ID
+- Refresh + load more (pagination)
+
+Backed by Resend’s `emails.list` API — no extra database required.
+
 ## Templates & Branding
 
 | Template       | Path                          | Customizable props                                      |
@@ -97,8 +109,8 @@ In the UI, expand **Branding & customization** when using a template to change:
 - [x] React Email templates
 - [x] Brandable / customizable templates
 - [x] Attachments
+- [x] Sent email history
 - [ ] Simple password protection polish
-- [ ] Sent email history
 - [ ] Multi-user support
 
 ---
