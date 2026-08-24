@@ -6,32 +6,69 @@ import {
   Hr,
   Html,
   Preview,
+  Section,
   Text,
 } from "@react-email/components";
 import * as React from "react";
+import {
+  BrandHeader,
+  BrandFooter,
+  brand,
+  emailStyles,
+} from "./components/brand";
 
-interface NotificationEmailProps {
+export interface NotificationEmailProps {
   title: string;
   message: string;
   meta?: string;
+  brandName?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  footerText?: string;
+  supportUrl?: string;
+  previewText?: string;
 }
 
 export function NotificationEmail({
   title,
   message,
   meta,
+  brandName = brand.name,
+  logoUrl,
+  primaryColor = brand.primary,
+  footerText,
+  supportUrl,
+  previewText,
 }: NotificationEmailProps) {
+  const preview = previewText || title;
+
   return (
     <Html>
       <Head />
-      <Preview>{title}</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={h1}>{title}</Heading>
-          <Text style={text}>{message}</Text>
-          {meta && <Text style={metaStyle}>{meta}</Text>}
-          <Hr style={hr} />
-          <Text style={footer}>InboxMailer · Reliable delivery</Text>
+      <Preview>{preview}</Preview>
+      <Body style={emailStyles.main}>
+        <Container style={emailStyles.container}>
+          <Section style={emailStyles.card}>
+            <BrandHeader
+              brandName={brandName}
+              logoUrl={logoUrl}
+              primaryColor={primaryColor}
+            />
+
+            <Heading style={emailStyles.h1}>{title}</Heading>
+
+            <Text style={emailStyles.text}>{message}</Text>
+
+            {meta && <Text style={emailStyles.muted}>{meta}</Text>}
+
+            <Hr style={emailStyles.hr} />
+
+            <BrandFooter
+              brandName={brandName}
+              footerText={footerText}
+              supportUrl={supportUrl}
+            />
+          </Section>
         </Container>
       </Body>
     </Html>
@@ -39,46 +76,3 @@ export function NotificationEmail({
 }
 
 export default NotificationEmail;
-
-const main = {
-  backgroundColor: "#0b0b10",
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif',
-};
-
-const container = {
-  margin: "0 auto",
-  padding: "32px 24px",
-  maxWidth: "560px",
-};
-
-const h1 = {
-  color: "#ffffff",
-  fontSize: "22px",
-  fontWeight: "700",
-  margin: "0 0 12px",
-};
-
-const text = {
-  color: "#cbd5e1",
-  fontSize: "15px",
-  lineHeight: "1.6",
-  margin: "0 0 16px",
-};
-
-const metaStyle = {
-  color: "#a1a1aa",
-  fontSize: "13px",
-  margin: "0 0 8px",
-};
-
-const hr = {
-  borderColor: "#27272a",
-  margin: "28px 0 16px",
-};
-
-const footer = {
-  color: "#71717a",
-  fontSize: "12px",
-  margin: "0",
-};
