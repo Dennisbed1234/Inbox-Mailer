@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 const DEFAULT_HTML = `<div style="font-family: system-ui, -apple-system, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #111;">
   <h1 style="font-size: 22px; margin-bottom: 16px;">Hello</h1>
@@ -9,6 +9,12 @@ const DEFAULT_HTML = `<div style="font-family: system-ui, -apple-system, sans-se
 </div>`;
 
 type Mode = "html" | "welcome" | "notification" | "otp";
+
+interface Attachment {
+  filename: string;
+  content: string; // base64
+  contentType?: string;
+}
 
 export default function Home() {
   const [mode, setMode] = useState<Mode>("html");
@@ -20,13 +26,58 @@ export default function Home() {
   // Template fields
   const [name, setName] = useState("");
   const [actionUrl, setActionUrl] = useState("https://example.com");
+  const [actionLabel, setActionLabel] = useState("Get started");
   const [title, setTitle] = useState("");
   const [messageBody, setMessageBody] = useState("");
   const [meta, setMeta] = useState("");
   const [code, setCode] = useState("");
 
+  // Branding
+  const [brandName, setBrandName] = useState("InboxMailer");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#7c3aed");
+  const [footerText, setFooterText] = useState("Reliable delivery");
+  const [supportUrl, setSupportUrl] = useState("");
+
+  // Attachments
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [showBrand, setShowBrand] = useState(false);
+
+  async function handleFiles(files: FileList | null) {
+    if (!files) return;
+    const list = Array.from(files).slice(0, 5 - attachments.length);
+
+    const converted = await Promise.all(
+      list.map(
+        (file) =>
+          new Promise<Attachment>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const result = reader.result as string;
+              // result is "data:<type>;base64,<data>"
+              const base64 = result.split(",")[1];
+              resolve({
+                filename: file.name,
+                content: base64,
+                contentType: file.type || undefined,
+              });
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          })
+      )
+    );
+
+    setAttachments((prev) => [...prev, ...converted].slice(0, 5));
+  }
+
+  function removeAttachment(index: number) {
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,6 +88,12 @@ export default function Home() {
       to,
       subject,
       password: password || undefined,
+      brandName: brandName || undefined,
+      logoUrl: logoUrl || undefined,
+      primaryColor: primaryColor || undefined,
+      footerText: footerText || undefined,
+      supportUrl: supportUrl || undefined,
+      attachments: attachments.length ? attachments : undefined,
     };
 
     if (mode === "html") {
@@ -46,6 +103,7 @@ export default function Home() {
       if (mode === "welcome") {
         payload.name = name || undefined;
         payload.actionUrl = actionUrl || undefined;
+        payload.actionLabel = actionLabel || undefined;
       } else if (mode === "notification") {
         payload.title = title;
         payload.message = messageBody;
@@ -116,9 +174,7 @@ export default function Home() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-              To
-            </label>
+            <label className="block text-sm font-medium text-zinc-300 mb-1.5">To</label>
             <input
               type="email"
               required
@@ -130,9 +186,7 @@ export default function Home() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-              Subject
-            </label>
+            <label className="block text-sm font-medium text-zinc-300 mb-1.5">Subject</label>
             <input
               type="text"
               required
@@ -146,9 +200,7 @@ export default function Home() {
           {/* Template-specific fields */}
           {mode === "html" && (
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                HTML Body
-              </label>
+              <label className="block text-sm font-medium text-zinc-300 mb-1.5">HTML Body</label>
               <textarea
                 required
                 rows={12}
@@ -162,28 +214,16 @@ export default function Home() {
           {mode === "welcome" && (
             <>
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                  Name (optional)
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Alex"
-                  className={inputClass}
-                />
+                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Name (optional)</label>
+                <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex" className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                  Action URL
-                </label>
-                <input
-                  type="url"
-                  value={actionUrl}
-                  onChange={(e) => setActionUrl(e.target.value)}
-                  placeholder="https://example.com/dashboard"
-                  className={inputClass}
-                />
+                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Action URL</label>
+                <input type="url" value={actionUrl} onChange={(e) => setActionUrl(e.target.value)} placeholder="https://example.com/dashboard" className={inputClass} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Button label</label>
+                <input type="text" value={actionLabel} onChange={(e) => setActionLabel(e.target.value)} placeholder="Get started" className={inputClass} />
               </div>
             </>
           )}
@@ -191,66 +231,120 @@ export default function Home() {
           {mode === "notification" && (
             <>
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Something happened"
-                  className={inputClass}
-                />
+                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Title</label>
+                <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Something happened" className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                  Message
-                </label>
-                <textarea
-                  required
-                  rows={4}
-                  value={messageBody}
-                  onChange={(e) => setMessageBody(e.target.value)}
-                  placeholder="Details about the event…"
-                  className={inputClass}
-                />
+                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Message</label>
+                <textarea required rows={4} value={messageBody} onChange={(e) => setMessageBody(e.target.value)} placeholder="Details about the event…" className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                  Meta (optional)
-                </label>
-                <input
-                  type="text"
-                  value={meta}
-                  onChange={(e) => setMeta(e.target.value)}
-                  placeholder="2026-08-24 19:00 UTC"
-                  className={inputClass}
-                />
+                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Meta (optional)</label>
+                <input type="text" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder="2026-08-24 19:00 UTC" className={inputClass} />
               </div>
             </>
           )}
 
           {mode === "otp" && (
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                Verification Code
-              </label>
-              <input
-                type="text"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="482910"
-                className={inputClass}
-              />
+              <label className="block text-sm font-medium text-zinc-300 mb-1.5">Verification Code</label>
+              <input type="text" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="482910" className={inputClass} />
             </div>
           )}
 
+          {/* Branding panel */}
+          {mode !== "html" && (
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+              <button
+                type="button"
+                onClick={() => setShowBrand(!showBrand)}
+                className="flex w-full items-center justify-between text-sm font-medium text-zinc-300"
+              >
+                <span>Branding & customization</span>
+                <span className="text-zinc-500">{showBrand ? "−" : "+"}</span>
+              </button>
+
+              {showBrand && (
+                <div className="mt-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs text-zinc-400 mb-1">Brand name</label>
+                      <input type="text" value={brandName} onChange={(e) => setBrandName(e.target.value)} className={inputClass} />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-zinc-400 mb-1">Primary color</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={primaryColor}
+                          onChange={(e) => setPrimaryColor(e.target.value)}
+                          className="h-10 w-12 cursor-pointer rounded border border-zinc-700 bg-zinc-900"
+                        />
+                        <input type="text" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className={inputClass} />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Logo URL (optional)</label>
+                    <input type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Footer text</label>
+                    <input type="text" value={footerText} onChange={(e) => setFooterText(e.target.value)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Support URL (optional)</label>
+                    <input type="url" value={supportUrl} onChange={(e) => setSupportUrl(e.target.value)} placeholder="https://..." className={inputClass} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Attachments */}
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-              Password (if protected)
+              Attachments <span className="text-zinc-500">(max 5)</span>
             </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => handleFiles(e.target.files)}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={attachments.length >= 5}
+              className="rounded-lg border border-dashed border-zinc-700 px-4 py-3 text-sm text-zinc-400 hover:border-violet-500 hover:text-violet-300 disabled:opacity-40 transition w-full"
+            >
+              + Add files
+            </button>
+
+            {attachments.length > 0 && (
+              <ul className="mt-3 space-y-2">
+                {attachments.map((a, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2 text-sm"
+                  >
+                    <span className="truncate text-zinc-300">{a.filename}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeAttachment(i)}
+                      className="ml-3 text-zinc-500 hover:text-red-400"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-zinc-300 mb-1.5">Password (if protected)</label>
             <input
               type="password"
               value={password}
@@ -282,8 +376,7 @@ export default function Home() {
         )}
 
         <footer className="mt-16 border-t border-zinc-800 pt-8 text-center text-xs text-zinc-500">
-          Powered by Resend + React Email · Domain authentication required for
-          production inbox delivery
+          Powered by Resend + React Email · Domain authentication required for production inbox delivery
           <br />
           <span className="mt-1 inline-block">
             Preview templates: <code className="text-zinc-400">npm run email</code>
