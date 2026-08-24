@@ -2,11 +2,12 @@
 
 Simple, reliable web mailer focused on **high inbox deliverability**.
 
-Built with **Next.js 15** + **TypeScript** + **Tailwind CSS** + **Resend**.
+Built with **Next.js 15** + **TypeScript** + **Tailwind CSS** + **Resend** + **React Email**.
 
 ## Features (v1)
 
 - Clean web UI to compose and send emails
+- **React Email templates** (Welcome, Notification, OTP) + raw HTML mode
 - Server-side sending via Resend (API key never exposed)
 - High deliverability when domain is properly authenticated (SPF + DKIM + DMARC)
 - Optional simple password protection
@@ -50,18 +51,37 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
+### 4. Preview React Email templates
+
+```bash
+npm run email
+```
+
+This opens the React Email preview server so you can design and test templates visually.
+
+## Available Templates
+
+| Template       | Path                        | Use case                     |
+|----------------|-----------------------------|------------------------------|
+| Welcome        | `src/emails/welcome.tsx`    | New user onboarding          |
+| Notification   | `src/emails/notification.tsx` | Generic alerts / updates   |
+| OTP            | `src/emails/otp.tsx`        | Verification / one-time codes |
+
+You can also send arbitrary HTML from the UI.
+
 ## Tech Stack
 
 - Next.js 15 (App Router)
 - TypeScript
 - Tailwind CSS
 - Resend (transactional email)
+- React Email (component-based templates)
 - Zod (validation)
 
 ## Roadmap
 
+- [x] React Email templates
 - [ ] Simple password protection polish
-- [ ] React Email templates
 - [ ] Attachments
 - [ ] Sent email history
 - [ ] Multi-user support
