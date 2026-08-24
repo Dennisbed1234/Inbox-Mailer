@@ -4,10 +4,12 @@ Simple, reliable web mailer focused on **high inbox deliverability**.
 
 Built with **Next.js 15** + **TypeScript** + **Tailwind CSS** + **Resend** + **React Email**.
 
-## Features (v1)
+## Features
 
 - Clean web UI to compose and send emails
 - **React Email templates** (Welcome, Notification, OTP) + raw HTML mode
+- **Fully brandable** — brand name, logo, primary color, footer, support link
+- **Attachments** (up to 5 files, base64)
 - Server-side sending via Resend (API key never exposed)
 - High deliverability when domain is properly authenticated (SPF + DKIM + DMARC)
 - Optional simple password protection
@@ -57,17 +59,29 @@ Open [http://localhost:3000](http://localhost:3000)
 npm run email
 ```
 
-This opens the React Email preview server so you can design and test templates visually.
+## Templates & Branding
 
-## Available Templates
+| Template       | Path                          | Customizable props                                      |
+|----------------|-------------------------------|---------------------------------------------------------|
+| Welcome        | `src/emails/welcome.tsx`      | name, actionUrl, actionLabel, brandName, logoUrl, color |
+| Notification   | `src/emails/notification.tsx` | title, message, meta, brandName, logoUrl, color         |
+| OTP            | `src/emails/otp.tsx`          | code, expiresInMinutes, brandName, logoUrl, color       |
 
-| Template       | Path                        | Use case                     |
-|----------------|-----------------------------|------------------------------|
-| Welcome        | `src/emails/welcome.tsx`    | New user onboarding          |
-| Notification   | `src/emails/notification.tsx` | Generic alerts / updates   |
-| OTP            | `src/emails/otp.tsx`        | Verification / one-time codes |
+Shared branding lives in `src/emails/components/brand.tsx`.
 
-You can also send arbitrary HTML from the UI.
+In the UI, expand **Branding & customization** when using a template to change:
+
+- Brand name
+- Primary color (color picker)
+- Logo URL
+- Footer text
+- Support URL
+
+## Attachments
+
+- Up to 5 files per email
+- Files are converted to base64 on the client and sent to Resend
+- Works with both templates and raw HTML
 
 ## Tech Stack
 
@@ -81,8 +95,9 @@ You can also send arbitrary HTML from the UI.
 ## Roadmap
 
 - [x] React Email templates
+- [x] Brandable / customizable templates
+- [x] Attachments
 - [ ] Simple password protection polish
-- [ ] Attachments
 - [ ] Sent email history
 - [ ] Multi-user support
 
