@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { resend, FROM } from "@/lib/resend";
+import { WelcomeEmail } from "@/emails/welcome";
+import { NotificationEmail } from "@/emails/notification";
+import { OtpEmail } from "@/emails/otp";
 
 const schema = z.object({
   to: z.string().email("Invalid email address"),
   subject: z.string().min(1, "Subject is required").max(200),
-  html: z.string().min(1, "Body is required"),
+  // Either provide raw html OR a template name
+  html: z.string().optional(),
+  template: z.enum(["welcome", "notification", "otp"]).optional(),
+  // Template-specific data
+  name: z.string().optional(),
+  actionUrl: z.string().url().optional(),
+  title: z.string().optional(),
+  message: z.string().optional(),
+  meta: z.string().optional(),
+  code: z.string().optional(),
   password: z.string().optional(),
 });
 
@@ -27,12 +39,66 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data: result, error } = await resend.emails.send({
-      from: FROM,
-      to: data.to,
-      subject: data.subject,
-      html: data.html,
-    });
+    // Build the email payload
+    let emailPayload: Parameters<typeof resend.emails.send>[0];
+
+    if (data.template === "welcome") {
+      emailPayload = {
+        from: FROM,
+        to: data.to,
+        subject: data.subject || "Welcome",
+        react: WelcomeEmail({
+          name: data.name,
+          actionUrl: data.actionUrl,
+        }),
+      };
+    } else if (data.template === "notification") {
+      if (!data.title || !data.message) {
+        return NextResponse.json(
+          { error: "title and message are required for notification template" },
+          { status: 400 }
+        );
+      }
+      emailPayload = {
+        from: FROM,
+        to: data.to,
+        subject: data.subject || data.title,
+        react: NotificationEmail({
+          title: data.title,
+          message: data.message,
+          meta: data.meta,
+        }),
+      };
+    } else if (data.template === "otp") {
+      if (!data.code) {
+        return NextResponse.json(
+          { error: "code is required for otp template" },
+          { status: 400 }
+        );
+      }
+      emailPayload = {
+        from: FROM,
+        to: data.to,
+        subject: data.subject || `Your code: ${data.code}`,
+        react: OtpEmail({ code: data.code }),
+      };
+    } else {
+      // Fallback to raw HTML
+      if (!data.html) {
+        return NextResponse.json(
+          { error: "Either html or a valid template is required" },
+          { status: 400 }
+        );
+      }
+      emailPayload = {
+        from: FROM,
+        to: data.to,
+        subject: data.subject,
+        html: data.html,
+      };
+    }
+
+    const { data: result, error } = await resend.emails.send(emailPayload);
 
     if (error) {
       console.error("Resend error:", error);
