@@ -12,16 +12,6 @@ interface SentEmail {
   message_id?: string | null;
 }
 
-const EVENT_STYLES: Record<string, string> = {
-  delivered: "bg-emerald-950/60 text-emerald-300 border-emerald-800",
-  opened: "bg-sky-950/60 text-sky-300 border-sky-800",
-  clicked: "bg-violet-950/60 text-violet-300 border-violet-800",
-  bounced: "bg-red-950/60 text-red-300 border-red-800",
-  complained: "bg-orange-950/60 text-orange-300 border-orange-800",
-  delivery_delayed: "bg-amber-950/60 text-amber-300 border-amber-800",
-  sent: "bg-zinc-800 text-zinc-300 border-zinc-700",
-};
-
 function formatDate(iso: string) {
   try {
     return new Date(iso).toLocaleString(undefined, {
@@ -81,62 +71,38 @@ export function SentLog({ password }: { password?: string }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-zinc-100">Sent emails</h2>
-        <button
-          type="button"
-          onClick={() => fetchEmails()}
-          disabled={loading}
-          className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-700 disabled:opacity-50"
-        >
+    <div style={{ display: "grid", gap: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h2 style={{ margin: 0, fontSize: 16, color: "var(--lemon)" }}>Sent emails</h2>
+        <button type="button" onClick={() => fetchEmails()} disabled={loading} className="btn-secondary">
           {loading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-800 bg-red-950/50 px-4 py-3 text-sm text-red-300">
-          {error}
-        </div>
-      )}
+      {error && <div className="err">{error}</div>}
 
       {!loading && emails.length === 0 && !error && (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-12 text-center text-sm text-zinc-500">
-          No sent emails yet. Send your first one from the Compose tab.
-        </div>
+        <div className="empty">No sent emails yet. Send your first one from Compose.</div>
       )}
 
-      <ul className="space-y-3">
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
         {emails.map((email) => {
           const event = (email.last_event || "sent").toLowerCase();
-          const badge =
-            EVENT_STYLES[event] ||
-            "bg-zinc-800 text-zinc-300 border-zinc-700";
-
           return (
-            <li
-              key={email.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-zinc-100">
-                    {email.subject || "(no subject)"}
-                  </p>
-                  <p className="mt-0.5 truncate text-sm text-zinc-400">
+            <li key={email.id} className="card" style={{ padding: 14 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <p style={{ margin: 0, fontWeight: 600 }}>{email.subject || "(no subject)"}</p>
+                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
                     To: {email.to?.join(", ") || "—"}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--muted)" }}>
                     {formatDate(email.created_at)}
                   </p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${badge}`}
-                >
-                  {event.replace(/_/g, " ")}
-                </span>
+                <span className={`badge ${event}`}>{event.replace(/_/g, " ")}</span>
               </div>
-              <p className="mt-2 truncate font-mono text-[11px] text-zinc-600">
+              <p style={{ margin: "8px 0 0", fontFamily: "ui-monospace, monospace", fontSize: 11, color: "var(--muted)" }}>
                 {email.id}
               </p>
             </li>
@@ -145,12 +111,7 @@ export function SentLog({ password }: { password?: string }) {
       </ul>
 
       {hasMore && (
-        <button
-          type="button"
-          onClick={loadMore}
-          disabled={loading}
-          className="w-full rounded-lg border border-zinc-700 py-2.5 text-sm text-zinc-400 hover:border-violet-500 hover:text-violet-300 disabled:opacity-50"
-        >
+        <button type="button" onClick={loadMore} disabled={loading} className="btn-secondary" style={{ width: "100%", justifyContent: "center" }}>
           {loading ? "Loading…" : "Load more"}
         </button>
       )}
