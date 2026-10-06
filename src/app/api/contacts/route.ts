@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resend } from "@/lib/resend";
 import {
   checkPassword,
   fetchResendEmails,
@@ -19,25 +18,35 @@ type MergedContact = {
   contactId?: string;
 };
 
-async function fetchResendContacts(): Promise<
-  { id: string; email: string; first_name: string | null; last_name: string | null; created_at: string }[]
-> {
-  const all: {
-    id: string;
-    email: string;
-    first_name: string | null;
-    last_name: string | null;
-    created_at: string;
-  }[] = [];
+type ResendContact = {
+  id: string;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
+  created_at: string;
+};
 
+async function fetchResendContacts(): Promise<ResendContact[]> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return [];
+
+  const all: ResendContact[] = [];
   try {
-    // Resend contacts.list — single call covers most accounts
-    const { data, error } = await resend.contacts.list();
-    if (error) {
-      console.error("Resend contacts.list error:", error);
+    // Global Contacts API (no audience id required)
+    const res = await fetch("https://api.resend.com/contacts?limit=100", {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      console.error("Resend contacts.list error:", json);
       return all;
     }
-    const list = (data as any)?.data || [];
+    const list = json?.data || [];
     for (const c of list) {
       if (!c?.email) continue;
       all.push({
@@ -51,13 +60,12 @@ async function fetchResendContacts(): Promise<
   } catch (err) {
     console.error("fetchResendContacts failed:", err);
   }
-
   return all;
 }
 
 function mergeContacts(
   fromEmails: ReturnType<typeof buildContacts>,
-  fromResend: Awaited<ReturnType<typeof fetchResendContacts>>
+  fromResend: ResendContact[]
 ): MergedContact[] {
   const map = new Map<string, MergedContact>();
 
@@ -144,6 +152,14 @@ export async function POST(req: NextRequest) {
     const denied = checkPassword(req);
     if (denied) return denied;
 
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "RESEND_API_KEY is not configured" },
+        { status: 500 }
+      );
+    }
+
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
@@ -156,24 +172,38 @@ export async function POST(req: NextRequest) {
     const { email, firstName, lastName } = parsed.data;
     const normalized = email.trim().toLowerCase();
 
-    const { data, error } = await resend.contacts.create({
+    const payload: Record<string, unknown> = {
       email: normalized,
-      firstName: firstName?.trim() || undefined,
-      lastName: lastName?.trim() || undefined,
       unsubscribed: false,
-    });
+    };
+    if (firstName?.trim()) payload.first_name = firstName.trim();
+    if (lastName?.trim()) payload.last_name = lastName.trim();
 
-    if (error) {
+    const res = await fetch("https://api.resend.com/contacts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+
+    if (!res.ok) {
       const msg =
-        (error as any)?.message ||
-        (typeof error === "string" ? error : "Failed to create contact");
-      return NextResponse.json({ error: msg }, { status: 400 });
+        json?.message ||
+        json?.error ||
+        (typeof json === "string" ? json : "Failed to create contact");
+      return NextResponse.json(
+        { error: msg },
+        { status: res.status >= 400 ? res.status : 400 }
+      );
     }
 
     return NextResponse.json({
       status: "success",
       contact: {
-        id: data?.id,
+        id: json?.id || json?.data?.id,
         email: normalized,
         firstName: firstName?.trim() || "",
         lastName: lastName?.trim() || "",
