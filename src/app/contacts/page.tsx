@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AppNav } from "@/components/nav";
+import { AuthGate } from "@/components/auth-gate";
+import { authFetch } from "@/lib/auth-client";
 
 type Contact = {
   email: string;
@@ -22,7 +24,7 @@ export default function ContactsPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/contacts?limit=10000");
+      const res = await authFetch("/api/contacts?limit=10000");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load");
       setContacts(data.contacts || []);
@@ -71,6 +73,7 @@ export default function ContactsPage() {
   };
 
   return (
+    <AuthGate>
     <div className="shell">
       <AppNav />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", justifyContent: "space-between", marginBottom: 22 }}>
@@ -149,5 +152,6 @@ export default function ContactsPage() {
         )}
       </div>
     </div>
+    </AuthGate>
   );
 }
