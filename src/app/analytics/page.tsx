@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppNav } from "@/components/nav";
+import { AuthGate } from "@/components/auth-gate";
+import { authFetch } from "@/lib/auth-client";
 
 type Totals = {
   total: number;
@@ -32,7 +34,7 @@ export default function AnalyticsPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/analytics");
+      const res = await authFetch("/api/analytics");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load");
       setTotals(data.totals || null);
@@ -53,6 +55,7 @@ export default function AnalyticsPage() {
   const maxDay = Math.max(1, ...byDay.map((d) => d.sent + d.failed));
 
   return (
+    <AuthGate>
     <div className="shell">
       <AppNav />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", justifyContent: "space-between", marginBottom: 22 }}>
@@ -138,5 +141,6 @@ export default function AnalyticsPage() {
         </>
       )}
     </div>
+    </AuthGate>
   );
 }
