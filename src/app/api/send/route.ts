@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resend, FROM } from "@/lib/resend";
+import { resend, FROM as FROMAddress } from "@/lib/resend";
 import { WelcomeEmail } from "@/emails/welcome";
 import { NotificationEmail } from "@/emails/notification";
 import { OtpEmail } from "@/emails/otp";
@@ -40,8 +40,12 @@ export async function POST(req: NextRequest) {
     const data = schema.parse(body);
 
     const requiredPassword = process.env.MAILER_PASSWORD;
-    if (requiredPassword && data.password !== requiredPassword) {
-      return NextResponse.json({ error: "Invalid password" }, { status: 401 });
+    if (requiredPassword) {
+      const provided =
+        data.password || req.headers.get("x-mailer-password") || "";
+      if (provided !== requiredPassword) {
+        return NextResponse.json({ error: "Invalid password" }, { status: 401 });
+      }
     }
 
     if (!process.env.RESEND_API_KEY) {
@@ -71,9 +75,9 @@ export async function POST(req: NextRequest) {
 
     if (data.template === "welcome") {
       const res = await resend.emails.send({
-        from: FROM,
+        from: fromAddress,
         to: data.to,
-        subject: data.subject || `Welcome to ${data.brandName || "InboxMailer"}`,
+        subject: data.subject || `Welcome to ${data.brandName || "CryptoByt"}`,
         react: WelcomeEmail({
           name: data.name,
           actionUrl: data.actionUrl,
@@ -92,7 +96,7 @@ export async function POST(req: NextRequest) {
         );
       }
       const res = await resend.emails.send({
-        from: FROM,
+        from: fromAddress,
         to: data.to,
         subject: data.subject || data.title,
         react: NotificationEmail({
@@ -113,7 +117,7 @@ export async function POST(req: NextRequest) {
         );
       }
       const res = await resend.emails.send({
-        from: FROM,
+        from: fromAddress,
         to: data.to,
         subject: data.subject || `Your code: ${data.code}`,
         react: OtpEmail({
@@ -133,7 +137,7 @@ export async function POST(req: NextRequest) {
         );
       }
       const res = await resend.emails.send({
-        from: FROM,
+        from: fromAddress,
         to: data.to,
         subject: data.subject,
         html: data.html,
