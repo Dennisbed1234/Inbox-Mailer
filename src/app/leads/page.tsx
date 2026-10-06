@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AppNav } from "@/components/nav";
+import { AuthGate } from "@/components/auth-gate";
+import { authFetch } from "@/lib/auth-client";
 
 type Lead = {
   email: string;
@@ -23,7 +25,7 @@ export default function LeadsPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/leads");
+      const res = await authFetch("/api/leads");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load");
       setLeads(data.leads || []);
@@ -89,6 +91,7 @@ export default function LeadsPage() {
   };
 
   return (
+    <AuthGate>
     <div className="shell">
       <AppNav />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", justifyContent: "space-between", marginBottom: 22 }}>
@@ -184,5 +187,6 @@ export default function LeadsPage() {
         )}
       </div>
     </div>
+    </AuthGate>
   );
 }
