@@ -1,21 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkPassword } from "@/lib/emails";
 
 export async function GET(req: NextRequest) {
   try {
+    const denied = checkPassword(req);
+    if (denied) return denied;
+
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
         { error: "RESEND_API_KEY is not configured" },
         { status: 500 }
       );
-    }
-
-    const requiredPassword = process.env.MAILER_PASSWORD;
-    if (requiredPassword) {
-      const password = req.nextUrl.searchParams.get("password");
-      if (password !== requiredPassword) {
-        return NextResponse.json({ error: "Invalid password" }, { status: 401 });
-      }
     }
 
     const limitParam = req.nextUrl.searchParams.get("limit");
